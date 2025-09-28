@@ -81,9 +81,27 @@
             <div class="alert alert-primary" role="alert">
                 <strong>Background does not print.</strong>
             </div>
-            <button type="button" style="float: right" class="btn btn-primary" @click="printCheck">
-                Print (Ctrl + P)
+            <button type="button" class="btn btn-primary mx-2" @click="printCheck">Print (Ctrl + P)</button>
+            <button type="button" class="btn btn-primary mx-2" @click="saveToHistory(check)">
+                Save Check to History
             </button>
+            <button type="button" class="btn btn-primary mx-2" @click="handleSaveBankAcct">
+                Save/Update Bank Info/Check #
+            </button>
+            <button type="button" class="btn btn-primary mx-2" @click="handleDeleteBankAcct">
+                Delete Selected Account
+            </button>
+            <div class="row">
+                <div class="col">
+                    <label for="savedAcctDropdown" class="form-label">Choose from Saved Account</label>
+                    <select id="savedAcctDropdown" v-model="selectedSavedAcct" class="form-select">
+                        <option key="new" :value="`new`">New Check</option>
+                        <option v-for="(acct, uuid) in savedBankAccounts" :key="uuid" :value="uuid">
+                            {{ acct.bankName }} - {{ acct.bankAccountNumber }}
+                        </option>
+                    </select>
+                </div>
+            </div>
             <form class="row g-3">
                 <div class="col-md-6">
                     <label for="acctHolderName" class="form-label">Account Holder Name</label>
@@ -114,12 +132,6 @@
                     <label for="inputZip" class="form-label">Zip</label>
                     <input v-model="check.accountHolderZip" type="text" class="form-control" />
                 </div>
-            </form>
-            <form class="row g-3" style="margin-top: 30px; border-top: 1px solid #e7e7e7">
-                <div class="col-md-2">
-                    <label for="inputCheckNum" class="form-label">Check Number</label>
-                    <input id="inputCheckNum" v-model="check.checkNumber" type="text" class="form-control" />
-                </div>
                 <div class="col-md-4">
                     <label for="inputBankName" class="form-label">Bank Name</label>
                     <input id="inputBankName" v-model="check.bankName" type="text" class="form-control" />
@@ -131,6 +143,12 @@
                 <div class="col-md-4">
                     <label for="inputAcctNo" class="form-label">Account #</label>
                     <input id="inputAcctNo" v-model="check.bankAccountNumber" type="text" class="form-control" />
+                </div>
+            </form>
+            <form class="row g-3" style="margin-top: 30px; border-top: 1px solid #e7e7e7">
+                <div class="col-md-2">
+                    <label for="inputCheckNum" class="form-label">Check Number</label>
+                    <input id="inputCheckNum" v-model="check.checkNumber" type="text" class="form-control" />
                 </div>
                 <div class="col-md-4">
                     <label for="inputConds" class="form-label">Conditions</label>
@@ -176,23 +194,22 @@
                     <input id="inputSignature" v-model="check.signature" type="text" class="form-control" />
                 </div>
             </form>
-            <div class="col-12" style="margin-top: 30px">
-                <button type="button" class="btn btn-primary" @click="saveToHistory(check)">Save to History</button>
-            </div>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { ToWords } from "to-words";
-import { reactive, ref, onMounted, onUnmounted } from "vue";
-import { formatMoney, saveToHistory } from "@/utilities.ts";
+import { reactive, ref, onMounted, onUnmounted, watch } from "vue";
+import { deleteBankAccount, formatMoney, loadBankAccounts, saveToHistory, updateBankAccount } from "@/utilities.ts";
 import { useAppStore } from "../stores/app.ts";
-import { type Check } from "@/types.ts";
+import { type SavedBankAccountMapping, type Check } from "@/types.ts";
 
 const state = useAppStore();
 const useMicrodigit = ref<boolean>(false);
 const isVoidCheck = ref<boolean>(false);
+const savedBankAccounts = ref<SavedBankAccountMapping>({});
+const selectedSavedAcct = ref<string>("new");
 
 const isDigit = (char: string): boolean => {
     if (char.length !== 1) return false;
@@ -219,6 +236,31 @@ const toWords: (denom: number | string) => string = (denom) => {
 
 const printCheck = () => {
     window.print();
+};
+
+const handleSaveBankAcct = () => {
+    const uuid = selectedSavedAcct.value === "new" ? crypto.randomUUID() : selectedSavedAcct.value;
+    updateBankAccount(uuid, {
+        accountHolderName: check.accountHolderName,
+        accountHolderAddress: check.accountHolderAddress,
+        accountHolderCity: check.accountHolderCity,
+        accountHolderState: check.accountHolderState,
+        accountHolderZip: check.accountHolderZip,
+        accountHolderPhoneNumber: check.accountHolderPhoneNumber,
+        bankName: check.bankName,
+        routingNumber: check.routingNumber,
+        bankAccountNumber: check.bankAccountNumber,
+        lastCheckNumber: parseInt(check.checkNumber),
+    });
+
+    loadBankAccounts(savedBankAccounts);
+    selectedSavedAcct.value = uuid;
+};
+
+const handleDeleteBankAcct = () => {
+    deleteBankAccount(selectedSavedAcct.value);
+    loadBankAccounts(savedBankAccounts);
+    selectedSavedAcct.value = `new`;
 };
 
 const genNewCheck = () => {
@@ -256,6 +298,16 @@ const handlePrintShortcut = (event: KeyboardEvent) => {
     }
 };
 
+watch(selectedSavedAcct, (newuuid: string) => {
+    if (newuuid !== "new") {
+        const selectedAcct = savedBankAccounts.value[newuuid];
+        if (selectedAcct) {
+            Object.assign(check, selectedAcct);
+            check.checkNumber = `${selectedAcct.lastCheckNumber + 1}`;
+        }
+    }
+});
+
 onMounted(() => {
     if (state.check) {
         check.accountHolderName = state.check.accountHolderName;
@@ -277,6 +329,8 @@ onMounted(() => {
         check.bankAccountNumber = state.check.bankAccountNumber;
     }
     state.check = null;
+
+    loadBankAccounts(savedBankAccounts);
 
     window.addEventListener("keydown", handlePrintShortcut);
 });
