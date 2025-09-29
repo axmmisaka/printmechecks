@@ -260,26 +260,23 @@ const handleSaveBankAcct = () => {
 const handleDeleteBankAcct = () => {
     deleteBankAccount(selectedSavedAcct.value);
     loadBankAccounts(savedBankAccounts);
-    selectedSavedAcct.value = `new`;
 };
 
 const genNewCheck = () => {
-    const checkList = JSON.parse(localStorage.getItem("checkList") ?? "[]");
-    const recentCheck = checkList[checkList.length - 1];
     const newCheck: Check = {
-        accountHolderName: recentCheck?.accountHolderName ?? "John Smith",
-        accountHolderAddress: recentCheck?.accountHolderAddress ?? "123 Cherry Tree Lane",
-        accountHolderCity: recentCheck?.accountHolderCity ?? "New York",
-        accountHolderState: recentCheck?.accountHolderState ?? "NY",
-        accountHolderZip: recentCheck?.accountHolderZip ?? "10001",
-        accountHolderPhoneNumber: recentCheck?.accountHolderPhoneNumber ?? "",
-        bankName: recentCheck?.bankName ?? "Bank Name, INC",
-        routingNumber: recentCheck?.routingNumber ?? "022303659",
-        bankAccountNumber: recentCheck?.bankAccountNumber ?? "000000000000",
-        signature: recentCheck?.signature ?? "John Smith",
-        checkNumber: recentCheck?.checkNumber ? `${parseInt(recentCheck?.checkNumber) + 1}` : "100",
+        accountHolderName: "Kagamihara Nadeshiko",
+        accountHolderAddress: "1600 Pennsylvania Ave NW",
+        accountHolderCity: "Washington",
+        accountHolderState: "DC",
+        accountHolderZip: "20500",
+        accountHolderPhoneNumber: "070-3776-223",
+        bankName: "Bank Name, NA",
+        routingNumber: "123456789",
+        bankAccountNumber: "1145141919810",
+        signature: "Authorized Signature",
+        checkNumber: "100",
         date: new Date().toLocaleDateString(),
-        condition: recentCheck?.condition ?? "Not Negotiable",
+        condition: "Not Negotiable",
         amount: "0.00",
         additionalPayToInfo: "",
         payTo: "",
@@ -305,6 +302,8 @@ watch(selectedSavedAcct, (newuuid: string) => {
             Object.assign(check, selectedAcct);
             check.checkNumber = `${selectedAcct.lastCheckNumber + 1}`;
         }
+    } else {
+        Object.assign(check, genNewCheck());
     }
 });
 
