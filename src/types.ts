@@ -19,7 +19,7 @@ export interface SavedBankAccountMapping {
 }
 
 export interface Check extends BankAccount {
-    checkNumber: string;
+    checkNumber: number;
     date: string;
     condition: string;
     amount: string;

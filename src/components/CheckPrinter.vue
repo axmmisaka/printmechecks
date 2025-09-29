@@ -148,7 +148,7 @@
             <form class="row g-3" style="margin-top: 30px; border-top: 1px solid #e7e7e7">
                 <div class="col-md-2">
                     <label for="inputCheckNum" class="form-label">Check Number</label>
-                    <input id="inputCheckNum" v-model="check.checkNumber" type="text" class="form-control" />
+                    <input id="inputCheckNum" v-model.number="check.checkNumber" type="number" class="form-control" />
                 </div>
                 <div class="col-md-4">
                     <label for="inputConds" class="form-label">Conditions</label>
@@ -250,7 +250,7 @@ const handleSaveBankAcct = () => {
         bankName: check.bankName,
         routingNumber: check.routingNumber,
         bankAccountNumber: check.bankAccountNumber,
-        lastCheckNumber: parseInt(check.checkNumber),
+        lastCheckNumber: check.checkNumber,
     });
 
     loadBankAccounts(savedBankAccounts);
@@ -274,7 +274,7 @@ const genNewCheck = () => {
         routingNumber: "123456789",
         bankAccountNumber: "1145141919810",
         signature: "Authorized Signature",
-        checkNumber: "100",
+        checkNumber: 100,
         date: new Date().toLocaleDateString(),
         condition: "Not Negotiable",
         amount: "0.00",
@@ -300,7 +300,7 @@ watch(selectedSavedAcct, (newuuid: string) => {
         const selectedAcct = savedBankAccounts.value[newuuid];
         if (selectedAcct) {
             Object.assign(check, selectedAcct);
-            check.checkNumber = `${selectedAcct.lastCheckNumber + 1}`;
+            check.checkNumber = selectedAcct.lastCheckNumber + 1;
         }
     } else {
         Object.assign(check, genNewCheck());
